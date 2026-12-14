@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Steam Arabic Tracker: how many Steam games support Arabic</title>
+<meta name="description" content="Weekly count of Steam games that support Arabic: share by genre, new Arabic games, and best sellers that still don't have Arabic.">
+<link rel="canonical" href="https://huroofloc.github.io/steam-arabic-tracker/">
+<meta property="og:title" content="Steam Arabic Tracker">
+<meta property="og:description" content="How many Steam games support Arabic, updated every week.">
+<style>
+:root{--ink:#0E1626;--gold:#F2B33D;--gold2:#D99A1F;--muted:#4A5568;--soft:#8A94A6;--bg:#FAF8F3;--card:#fff;--line:#E7E2D6;--green:#2F9E6B}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,'Segoe UI',Arial,sans-serif;line-height:1.5}
+.wrap{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+header h1{font-size:30px;margin:0 0 6px}
+header p{margin:0;color:var(--muted)}
+.ar{font-family:Cairo,'Segoe UI',Tahoma,sans-serif;direction:rtl;color:var(--muted);margin-top:4px}
+.upd{font-size:13px;color:var(--soft);margin-top:10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:24px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.kpi .v{font-size:30px;font-weight:700}
+.kpi .l{font-size:13px;color:var(--muted)}
+.kpi .s{font-size:13px;color:var(--soft)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0}
+h2{font-size:18px;margin:0 0 12px}
+.bar{display:grid;grid-template-columns:120px 1fr 60px;align-items:center;gap:10px;margin:7px 0;font-size:14px}
+.track{background:#F1EDE3;border-radius:6px;height:14px;overflow:hidden}
+.fill{background:var(--gold);height:100%}
+.bar .n{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+a{color:var(--ink)}
+.years svg{width:100%;height:auto}
+.note{font-size:13px;color:var(--soft)}
+footer{margin-top:26px;font-size:14px;color:var(--muted)}
+footer a{color:var(--gold2);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Steam Arabic Tracker</h1>
+<p>How many games on Steam support Arabic, checked every week.</p>
+<p class="ar">كم لعبة في ستيم تدعم العربي، نحدثها كل اسبوع</p>
+<div class="upd" id="upd"></div>
+</header>
+
+<div class="kpis" id="kpis"></div>
+
+<section><h2>Arabic share by genre</h2><div id="genres"></div>
+<p class="note">Share of released games in each Steam tag that list Arabic.</p></section>
+
+<section class="years"><h2>Arabic games by release year</h2><div id="years"></div>
+<p class="note">Games that list Arabic today, grouped by the year they came out.</p></section>
+
+<section><h2>Best sellers that still don't support Arabic</h2>
+<table><thead><tr><th class="r">Top sellers rank</th><th>Game</th></tr></thead><tbody id="top"></tbody></table></section>
+
+<section><h2>New Arabic games since the last check</h2><div id="new"></div></section>
+
+<section><h2>History</h2>
+<table><thead><tr><th>Date</th><th class="r">Released games</th><th class="r">With Arabic</th><th class="r">Share</th><th class="r">Top 100 with Arabic</th></tr></thead><tbody id="hist"></tbody></table></section>
+
+<p class="note">Source: public Steam store search, games only, US store. "Supports Arabic" means Arabic is listed on the store page (interface, subtitles or audio). Data under CC BY 4.0: <a href="https://github.com/huroofloc/steam-arabic-tracker">github.com/huroofloc/steam-arabic-tracker</a></p>
+
+<footer>Made by <a href="https://huroofloc.com">Huroof</a>, an Arabic localization team for games and apps.</footer>
+</div>
+<script>
+const f=n=>Number(n).toLocaleString('en-US');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{
+ const c=d.current, pct=(a,b)=>(100*a/Math.max(1,b)).toFixed(1)+'%';
+ document.getElementById('upd').textContent='Last update: '+d.updated;
+ const k=[
+  [f(c.arabic_games),'released games support Arabic',pct(c.arabic_games,c.released_games)+' of '+f(c.released_games)],
+  [c.top100_arabic+' / 100','of the top 100 sellers have Arabic','Steam global top sellers'],
+  [pct(c.top_sellers_arabic,c.top_sellers),'of top sellers have Arabic',f(c.top_sellers_arabic)+' of '+f(c.top_sellers)],
+  [pct(c.last30_arabic,c.last30_released),'of games released in the last 30 days',f(c.last30_arabic)+' of '+f(c.last30_released)]];
+ document.getElementById('kpis').innerHTML=k.map(x=>`<div class="kpi"><div class="v">${x[0]}</div><div class="l">${x[1]}</div><div class="s">${x[2]}</div></div>`).join('');
+ const mx=Math.max(...d.genres.map(g=>g.share));
+ document.getElementById('genres').innerHTML=d.genres.map(g=>`<div class="bar"><span>${esc(g.genre)}</span><div class="track"><div class="fill" style="width:${100*g.share/mx}%"></div></div><span class="n">${g.share.toFixed(1)}%</span></div>`).join('');
+ const ys=Object.entries(d.per_year).filter(([y])=>y>=2006), W=900,H=220,bw=W/ys.length, my=Math.max(...ys.map(y=>y[1]));
+ document.getElementById('years').innerHTML=`<svg viewBox="0 0 ${W} ${H+24}">${ys.map(([y,v],i)=>{const h=H*v/my;return `<rect x="${i*bw+2}" y="${H-h}" width="${bw-4}" height="${h}" fill="#F2B33D"><title>${y}: ${f(v)}</title></rect>${(i%2==0||ys.length<14)?`<text x="${i*bw+bw/2}" y="${H+16}" font-size="12" text-anchor="middle" fill="#4A5568">${y}</text>`:''}`}).join('')}</svg>`;
+ document.getElementById('top').innerHTML=d.top_sellers_without_arabic.slice(0,25).map(t=>`<tr><td class="r">#${t.rank}</td><td><a href="https://store.steampowered.com/app/${t.appid}/" rel="noopener">${esc(t.name)}</a></td></tr>`).join('');
+ const nw=d.new_this_run||[];
+ document.getElementById('new').innerHTML=nw.length?'<table><tbody>'+nw.slice(0,30).map(g=>`<tr><td><a href="https://store.steampowered.com/app/${g.appid}/" rel="noopener">${esc(g.name)}</a></td><td class="r">${esc(g.release_date)}</td></tr>`).join('')+'</tbody></table>'+(nw.length>30?`<p class="note">and ${nw.length-30} more in data/latest.json</p>`:''):'<p class="note">The first check was just made. From next week this list shows games that added Arabic or launched with it.</p>';
+ document.getElementById('hist').innerHTML=d.history.slice().reverse().map(h=>`<tr><td>${h.date}</td><td class="r">${f(h.released_games)}</td><td class="r">${f(h.arabic_games)}</td><td class="r">${Number(h.arabic_share).toFixed(2)}%</td><td class="r">${h.top100_arabic}</td></tr>`).join('');
+});
+</script>
+</body>
+</html>
